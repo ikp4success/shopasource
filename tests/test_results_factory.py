@@ -126,3 +126,35 @@ def test_start_search_continues_after_one_shop_fails(monkeypatch):
 
     assert set(launched) == {"AMAZON", "WALMART"}
     assert errored_shops == ["TARGET"]
+
+
+def test_cached_shops_are_marked_done(monkeypatch):
+    saved = {}
+    launched = []
+    cached_row = {"shop_name": "NIKE", "title": "Nike wallet", "date_searched": ""}
+
+    monkeypatch.setattr(
+        results_factory_module,
+        "save_job",
+        lambda shop, job_id, status="done": saved.__setitem__(shop, status),
+    )
+    monkeypatch.setattr(
+        ResultsFactory,
+        "start_search",
+        lambda self, shops=None: launched.extend(shops or []),
+    )
+    monkeypatch.setattr(ResultsFactory, "get_data_from_db", lambda self: [cached_row])
+    monkeypatch.setattr(ResultsFactory, "match_results_by_sk", lambda self, r: r)
+
+    rf = ResultsFactory(
+        search_keyword="wallet",
+        shop_names_list="NIKE,POSHMARK",
+        match_acc=1,
+        is_cache=False,
+        is_async=True,
+        job_id="job-1",
+    )
+    rf.get_json_db_results()
+
+    assert saved == {"NIKE": "done"}
+    assert launched == ["POSHMARK"]

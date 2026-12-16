@@ -45,6 +45,12 @@ calls `search_products_by_keyword` once you name the shops:
 
 ![Listing LLM providers and searching for a leather wallet on Amazon and Target](../screenshots/mcp-2.png)
 
+A finished search returns real products with prices and links, which Claude can then
+filter and compare. Here it reads each JCPenney listing to separate wallets that are
+confirmed leather from cheaper ones that don't say:
+
+![Searching JCPenney for a cheap leather wallet, with results grouped by whether the listing confirms leather](../screenshots/mcp-3.png)
+
 Tips:
 
 - **Speed:** the first search for a new keyword runs live scrapers, so it can take a

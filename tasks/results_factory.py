@@ -370,6 +370,12 @@ class ResultsFactory:
         if results:
             if not self.is_cache:
                 shops_without_data = self.get_shops_without_data(results)
+                # Shops answered from cache get no crawl, and only a crawl ever moves
+                # a shop's job status off "started" - without this the job stays
+                # in_progress forever and clients polling for "done" never stop.
+                for shop_name in self.shop_names_list:
+                    if shop_name not in shops_without_data:
+                        save_job(shop_name, self.job_id)
                 if shops_without_data:
                     self.start_search(shops_without_data)
                     results = self.get_data_from_db() or results
