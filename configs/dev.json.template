@@ -23,6 +23,8 @@
   "SHOP_CACHE_LOOKUP_SET": true,
   "MAX_CONCURRENT_SHOPS": 4,
   "MAX_CONCURRENT_BROWSER_SHOPS": 1,
+  "_comment_browser_fetch_engine": "Browser for use_browser_fetch shops: chrome (Playwright + installed Google Chrome, the default) or firefox (Selenium + geckodriver + installed Firefox; geckodriver is downloaded automatically). Use firefox where current Chrome won't launch, e.g. macOS 12.",
+  "BROWSER_FETCH_ENGINE": "chrome",
   "DB_POOL_SIZE": 5,
   "DB_MAX_OVERFLOW": 5,
   "SUPER_USER": false,

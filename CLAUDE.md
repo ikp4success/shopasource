@@ -13,6 +13,9 @@ make load_db                            # open a psql shell against it
 make stop_db / make clean_db            # stop / stop+remove the db container
 make run_spider SPIDER=AMAZON SEARCH_KEYWORD=shirts   # run one Scrapy spider standalone, writes json_shop_results/<SPIDER>_RESULTS.json
 make generate_key                       # print a fresh random API key
+make test_mcp                           # build mcp/.venv (Python 3.10+, own venv) and run the MCP server tests
+make add_mcp_claude                     # register mcp/server.py with Claude Code at user scope (MCP_SCOPE=local for this dir only)
+make mcp_inspect                        # open the MCP Inspector against mcp/server.py
 ```
 
 `make run` invokes `quart run`, which fails here (`shopasource.webapp.app` import error) because of the stray root `__init__.py` — package discovery breaks under Quart's dev runner. Run the ASGI app the way `Procfile` does instead:
@@ -47,7 +50,11 @@ Gemini specifically doesn't call just one model - `_extract_gemini` retries down
 2. `use_direct_fetch = True` on a spider — routes through `requests` instead (`direct_fetch`); bypasses Twisted's TLS/connection fingerprint.
 3. `use_browser_fetch = True` — routes through a real headless Chromium via Playwright (`browser_fetch`), for sites whose bot detection defeats `direct_fetch` too (e.g. Amazon's Akamai JS challenge).
 
+`BROWSER_FETCH_ENGINE` (`support.Config`, default `chrome`) picks the browser behind tier 3: `chrome` is Playwright driving the installed Google Chrome; `firefox` is Selenium + geckodriver driving the installed Firefox (Selenium Manager downloads geckodriver on first use). Firefox exists for hosts where current Chrome won't launch at all - macOS 12 (Chrome 152 needs a macOS 13+ VideoToolbox symbol, and Playwright's bundled Node needs a newer libc++ too) - not as a bot-detection bypass: it has no stealth tweaks, sends `navigator.webdriver = true`, and Amazon and Walmart serve it block/challenge pages. It passes `-no-remote` because otherwise a Firefox the user already has open takes over the launch and the new process exits 0 before geckodriver gets a session. WebDriver doesn't expose HTTP status, so firefox responses are always status 200; block pages surface as the spider parsing zero items.
+
 Playwright's sync API can't run inside Scrapy's asyncio reactor thread, so `browser_fetch` is routed through a dedicated single-thread `ThreadPoolExecutor`. When using `browser_fetch`, `_BROWSER_UA` and `_SEC_CH_UA` in `shop_request.py` must stay consistent with each other — Chromium reveals itself via the `sec-ch-ua` Client Hints header regardless of a spoofed User-Agent string, so a mismatched pair gets caught by bot detection even with `channel="chrome"` set. Scrapy 2.13+ requires `async def start()` rather than sync `start_requests()`; `ShopBase.start()` provides this for every spider by wrapping the (still sync, and still what subclasses override) `start_requests()`.
+
+**MCP server (`mcp/server.py`)** is a standalone stdio MCP server (official `mcp` 2.x SDK, `MCPServer`, separate `mcp/requirements.txt`) that wraps the HTTP API rather than importing `webapp`/`tasks`, so it runs without Postgres/Scrapy. Its search tools hide the async job: submit, poll `/api/get_result` until `done` or a timeout, then return trimmed products plus the `job_id`. `mcp/` must not get an `__init__.py` — as a regular package it would shadow the `mcp` SDK whenever the repo root is on `sys.path` (`conftest.py` puts it there), so `tests/test_mcp_server.py` loads `server.py` by file path. See `mcp/README.md` for client setup.
 
 Per-shop config (URL templates, active/inactive flags) lives in `shops/shop_connect/shoplinks.py` and is looked up via `shops/shop_util/shop_setup_functions.py`.
 

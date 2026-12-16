@@ -8,6 +8,14 @@ flowchart TB
         UI["Search UI<br/>search bar + model picker"]
     end
 
+    subgraph MCPClients["MCP clients"]
+        AGENT["Claude Code / Claude Desktop<br/>or any MCP client"]
+    end
+
+    subgraph MCPServer["MCP server (mcp/server.py)"]
+        TOOLS["search_products, search_products_by_keyword,<br/>get_search_results, list_shops, list_llm_providers"]
+    end
+
     subgraph App["Quart web app (webapp/)"]
         NL["/api/shop/nl_search<br/>natural-language search"]
         SEARCH["/api/shop/search<br/>structured search"]
@@ -33,7 +41,7 @@ flowchart TB
     subgraph Spiders["Scrapy spiders (shops/), one per shop"]
         DEFAULT["Scrapy's own downloader<br/>(default)"]
         DIRECT["direct_fetch<br/>requests library"]
-        BROWSER["browser_fetch<br/>headless Chromium (Playwright)"]
+        BROWSER["browser_fetch<br/>headless Chrome (Playwright)<br/>or Firefox (Selenium + geckodriver)<br/>per BROWSER_FETCH_ENGINE"]
     end
 
     STORE[("Retail site<br/>e.g. Amazon, Nike, Newegg")]
@@ -42,6 +50,9 @@ flowchart TB
     UI -- "free-text query" --> NL
     UI -- "shop/sort/accuracy params" --> SEARCH
     UI -- "poll" --> RESULT
+
+    AGENT -- "stdio (MCP)" --> TOOLS
+    TOOLS -- "HTTP + x-api-key:<br/>submit, then poll" --> NL & SEARCH & RESULT
 
     NL -- "provider id, or auto" --> PROVIDERS
     PROVIDERS --> ANTH & OAI & GEM & DS & GROQ & MIS & NORMAL
@@ -105,12 +116,22 @@ tier it actually needs, in `shop_base.py`:
 |---|---|---|---|
 | Default | *(none)* | Scrapy's own (Twisted) downloader | Sites with no meaningful bot detection (e.g. Newegg) |
 | Direct | `use_direct_fetch = True` | Python `requests`, bypassing Scrapy/Twisted's network stack | Sites that fingerprint Twisted's connection signature specifically, but not a plain HTTP client (e.g. Macy's, TJ Maxx) |
-| Browser | `use_browser_fetch = True` | Headless Chromium via Playwright, real Chrome channel, `sec-ch-ua` matched to the User-Agent | Sites with JS challenges or Client-Hints fingerprinting that block the other two (e.g. Amazon, Walmart, ASOS, Zara) |
+| Browser | `use_browser_fetch = True` | A real headless browser. By default Chrome via Playwright (installed Chrome channel, `sec-ch-ua` matched to the User-Agent); with `BROWSER_FETCH_ENGINE=firefox`, the installed Firefox via Selenium + geckodriver | Sites with JS challenges or Client-Hints fingerprinting that block the other two (e.g. Amazon, Walmart, ASOS, Zara) |
+
+The Firefox engine exists because current Chrome (and Playwright's bundled Node.js
+driver) won't launch at all on older OS releases such as macOS 12, which would
+otherwise leave every browser shop dead on those machines. It is a compatibility
+fallback, not a way around bot detection: it has none of the Chrome path's
+fingerprint matching, reports `navigator.webdriver = true`, and sites like Amazon
+and Walmart answer it with block or challenge pages. WebDriver doesn't expose the
+HTTP status either, so Firefox responses always come back as 200 and a block page
+shows up as the spider parsing zero items. Production (Docker on Linux) keeps the
+default Chrome engine.
 
 Each search runs every active shop's spider concurrently rather than one at a
 time (`ResultsFactory.start_search`, bounded by `MAX_CONCURRENT_SHOPS`), with a
 separate, smaller cap (`MAX_CONCURRENT_BROWSER_SHOPS`) just for `browser_fetch`
-shops - each one launches a real headless Chromium process, so letting all of
+shops - each one launches a real headless browser process, so letting all of
 the general concurrency budget be browser shops at once can spike memory well
 past what a small deployment has. A shop whose launch fails doesn't abort the
 rest of the search; it's marked `error` and the others keep going.
@@ -118,6 +139,41 @@ rest of the search; it's marked `error` and the others keep going.
 A dead shop (its site no longer responding at all, not just blocking scrapers)
 gets marked `active: False` in `shops/shop_util/shop_setup.py` rather than left
 to time out on every search - see the `CUSHINE` entry there for an example.
+
+## MCP server
+
+`mcp/server.py` exposes search to MCP clients such as Claude Code and Claude
+Desktop over stdio. It's a thin client of the public HTTP API, not part of the web
+app: it imports nothing from `webapp/`, `tasks/` or `db/` and runs in its own venv
+(`mcp/.venv`, official `mcp` 2.x SDK). That keeps it free of Postgres, Scrapy and
+Playwright, so it can point at a local app or a deployed one just by changing
+`SHOPASOURCE_URL`.
+
+The search tools hide the two-stage async job that the web UI handles by polling:
+
+```mermaid
+sequenceDiagram
+    participant C as MCP client
+    participant M as mcp/server.py
+    participant A as Quart app
+
+    C->>M: call search_products(query)
+    M->>A: GET /api/shop/nl_search?q=...&async=1
+    A-->>M: {job_id, interpreted_query}
+    loop every 2s until "done" or timeout_seconds (default 90, max 300)
+        M->>A: GET /api/get_result?job_id=...
+        A-->>M: {status, data, logs}
+    end
+    M-->>C: trimmed products + job_id (+ note if still in progress)
+    C->>M: get_search_results(job_id) later, if it timed out
+```
+
+Results are trimmed to title, price, shop, link and a truncated description, since
+whole scraped rows would waste the client's context. Without `SHOPASOURCE_API_KEY`
+the server borrows the rotating public key from `/api/public_api_key`, as the web
+UI does, and refetches it on a 401. `mcp/` deliberately has no `__init__.py`: as a
+regular package it would shadow the `mcp` SDK whenever the repo root is on
+`sys.path`. Setup and example prompts are in `mcp/README.md`.
 
 ## LLM providers
 

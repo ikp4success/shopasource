@@ -23,6 +23,26 @@ DB_DOMAIN ?= localhost
 SAVE_TO_DB ?= 1
 SEARCH_KEYWORD ?= wallet
 
+# Without this pip tries to build the newest cryptography (pulled in via Scrapy,
+# pyOpenSSL and mcp) from Rust source on older macOS releases that have no wheel for
+# it, which fails without Rust + OpenSSL headers; with it, pip uses the newest wheel.
+PIP_INSTALL_OPTS ?= --only-binary cryptography
+# Quart>=0.23 needs Python 3.13+ (runtime.txt pins 3.13), and the system python3 is
+# often older, so prefer an explicit 3.13 - including one uv manages but hasn't put on
+# PATH - before falling back to anything newer.
+PYTHON ?= $(firstword $(shell command -v python3.13 2>/dev/null) $(shell uv python find 3.13 2>/dev/null) $(foreach v,15 14,$(shell command -v python3.$(v) 2>/dev/null)) python3)
+
+# mcp 2.x needs Python 3.10+, newer than the system python3 on some machines, so it
+# gets its own venv instead of sharing $(VENV).
+MCP_VENV := mcp/.venv
+MCP_VENV_SENTINEL := $(MCP_VENV)/.sentinel
+MCP_PYTHON ?= $(PYTHON)
+SHOPASOURCE_URL ?= http://localhost:$(PORT)
+SHOPASOURCE_API_KEY ?=
+# "user" makes the server show up in every Claude Code session, not just ones opened
+# in this directory (Claude Code's default "local" scope).
+MCP_SCOPE ?= user
+
 
 .PHONY: ensure_git_clean
 ensure_git_clean:
@@ -44,10 +64,12 @@ $(VENV):
 
 $(VENV_SENTINEL): requirements.txt .pre-commit-config.yaml
 	$(MAKE) ensure_no_venv
+	@$(PYTHON) -c 'import sys; sys.exit(sys.version_info < (3, 13))' || \
+		{ echo "shopasource needs Python 3.13+; $(PYTHON) is too old. Pass PYTHON=/path/to/python3.13"; exit 1; }
 	rm -rf $(VENV)
-	python3 -m venv $(VENV)
+	$(PYTHON) -m venv $(VENV)
 	$(VENV_PIP) install --upgrade pip wheel
-	$(VENV_PIP) install -r requirements.txt
+	$(VENV_PIP) install $(PIP_INSTALL_OPTS) -r requirements.txt
 	$(VENV_PRECOMMIT) install
 	touch $(VENV_SENTINEL)
 
@@ -57,8 +79,14 @@ pre-commit: $(VENV_SENTINEL)
 	$(VENV_PRECOMMIT) run -a
 
 
+# configs/debug.json is gitignored (it tends to collect real API keys), so a fresh
+# clone starts from the committed, secret-free template.
+configs/debug.json:
+	cp configs/debug.json.template $@
+
+
 .PHONY: run
-run:
+run: $(if $(filter debug,$(STAGE)),configs/debug.json)
 	. $(VENV_ACTIVATE) ;\
 	QUART_ENV=$(QUART_ENV) \
 	QUART_APP=$(QUART_APP) \
@@ -145,3 +173,47 @@ clean:
 generate_key: $(VENV)
 	. $(VENV_ACTIVATE) ;\
 	python -c 'from support import generate_key; print(generate_key())'
+
+
+$(MCP_VENV_SENTINEL): mcp/requirements.txt
+	@$(MCP_PYTHON) -c 'import sys; sys.exit(sys.version_info < (3, 10))' || \
+		{ echo "mcp needs Python 3.10+; $(MCP_PYTHON) is too old. Pass MCP_PYTHON=/path/to/python3.1x"; exit 1; }
+	rm -rf $(MCP_VENV)
+	$(MCP_PYTHON) -m venv $(MCP_VENV)
+	$(MCP_VENV)/bin/pip install --upgrade pip
+	$(MCP_VENV)/bin/pip install $(PIP_INSTALL_OPTS) -r mcp/requirements.txt pytest pytest-asyncio
+	touch $(MCP_VENV_SENTINEL)
+
+
+.PHONY: mcp_venv
+mcp_venv: $(MCP_VENV_SENTINEL)
+
+
+# Speaks MCP over stdin/stdout, so this is mostly for piping to a client by hand;
+# use mcp_inspect to poke at it interactively.
+.PHONY: run_mcp
+run_mcp: $(MCP_VENV_SENTINEL)
+	SHOPASOURCE_URL=$(SHOPASOURCE_URL) \
+	SHOPASOURCE_API_KEY=$(SHOPASOURCE_API_KEY) \
+	$(MCP_VENV)/bin/python mcp/server.py
+
+
+.PHONY: mcp_inspect
+mcp_inspect: $(MCP_VENV_SENTINEL)
+	npx -y @modelcontextprotocol/inspector \
+		-e SHOPASOURCE_URL=$(SHOPASOURCE_URL) \
+		-e SHOPASOURCE_API_KEY=$(SHOPASOURCE_API_KEY) \
+		$(CURDIR)/$(MCP_VENV)/bin/python $(CURDIR)/mcp/server.py
+
+
+.PHONY: test_mcp
+test_mcp: $(MCP_VENV_SENTINEL)
+	$(MCP_VENV)/bin/pytest -q tests/test_mcp_server.py
+
+
+.PHONY: add_mcp_claude
+add_mcp_claude: $(MCP_VENV_SENTINEL)
+	claude mcp add -s $(MCP_SCOPE) shopasource \
+		-e SHOPASOURCE_URL=$(SHOPASOURCE_URL) \
+		$(if $(SHOPASOURCE_API_KEY),-e SHOPASOURCE_API_KEY=$(SHOPASOURCE_API_KEY)) \
+		-- $(CURDIR)/$(MCP_VENV)/bin/python $(CURDIR)/mcp/server.py
