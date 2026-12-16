@@ -53,7 +53,7 @@ $ make pre-commit
 
 * Update values in configs/dev for dev environment and deploy's.
 * A template dev.json.template is provided to setup a dev.json config files.
-* Use debug.json for debugging and testing.
+* Use debug.json for debugging and testing. It is gitignored; `make run` creates it from `configs/debug.json.template` on first run. Put real API keys there or in env vars, never in the template.
 * dev.json is git-ignored to protect sensitive keys.
 * For natural-language search, set at least one of ANTHROPIC_API_KEY, OPENAI_API_KEY,
   GEMINI_API_KEY, DEEPSEEK_API_KEY, GROQ_API_KEY, MISTRAL_API_KEY. With more than one
@@ -90,6 +90,15 @@ $ make run_db && make run_docker
 ##### run individual spider
 ```bash
 $ make run_spider SPIDER=AMAZON SEARCH_KEYWORD=shirts
+```
+
+##### search from Claude (MCP server)
+`mcp/` is an MCP server that lets Claude Code, Claude Desktop and other MCP clients
+search shops through a running shopasource app. See [mcp/README.md](mcp/README.md)
+for setup and example prompts.
+```bash
+$ make run                # app must be running
+$ make add_mcp_claude     # then ask Claude: "find me a cheap leather wallet on Target"
 ```
 
 ##### deploys

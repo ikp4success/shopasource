@@ -8,10 +8,11 @@ pre-commit
 Quart>=0.23.1
 coloredlogs
 sqlalchemy>=2.0.52
-psycopg2-binary
+psycopg[binary]
 quart-rate-limiter
 anthropic
 openai
 google-genai
 mistralai==2.9.4
 playwright
+selenium

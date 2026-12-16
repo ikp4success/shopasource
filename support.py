@@ -64,6 +64,10 @@ class Config:
     MAX_CONCURRENT_BROWSER_SHOPS = int(
         os.environ.get("MAX_CONCURRENT_BROWSER_SHOPS", 1)
     )
+    # Browser used by use_browser_fetch spiders: "chrome" (Playwright + installed
+    # Google Chrome) or "firefox" (Selenium + geckodriver + installed Firefox). Firefox
+    # is for hosts where current Chrome won't launch, e.g. macOS 12.
+    BROWSER_FETCH_ENGINE = os.environ.get("BROWSER_FETCH_ENGINE", "chrome")
     # SQLAlchemy connection pool - keep well under managed Postgres providers'
     # (Render's free tier included) connection caps, and under what a single small
     # instance actually needs; a couple hundred pooled connections was never

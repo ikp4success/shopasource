@@ -21,7 +21,7 @@ class Dickssportinggoods(ShopBase):
                         price = re.search("(.*)-", price).group(1)
                     except Exception:  # nosec
                         continue
-            yield self.get_request(
+            yield from self.get_request(
                 url=item_url,
                 callback=self.parse_data,
                 domain_url=response.url,

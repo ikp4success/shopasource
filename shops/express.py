@@ -27,7 +27,7 @@ class Express(ShopBase):
         self.headers["Referer"] = "https://www.express.com/exp/search?q={}".format(
             self._search_keyword
         )
-        yield self.get_request(shop_url, self.parse_data, headers=self.headers)
+        yield from self.get_request(shop_url, self.parse_data, headers=self.headers)
 
     def parse_data(self, response):
         json_data = self.safe_json(response.text)

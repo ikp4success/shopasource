@@ -5,7 +5,9 @@ import re
 from copy import deepcopy
 from urllib import parse as urlparse
 
-from support import config
+from support import config, get_logger
+
+logger = get_logger(__name__)
 
 
 def prepend_domain(url, domain_url, ignore_domain_splice=False):
@@ -88,7 +90,12 @@ def generate_result_meta(
     if not validate_data(image_url, price, title):
         return None
     price = str(price)
-    numeric_price = re.findall(r"\d+\.+\d+", price) or re.findall(r"\d+", price)
+    # Thousands separators must go first: otherwise "$1,699" parses as 1 and sorts
+    # (and gets badged "best price") as the cheapest item in the results.
+    unseparated = price.replace(",", "")
+    numeric_price = re.findall(r"\d+\.+\d+", unseparated) or re.findall(
+        r"\d+", unseparated
+    )
     if numeric_price is None or len(numeric_price) == 0:
         return None
 
@@ -164,14 +171,27 @@ def save_shop_data(data):
 
 def save_job(spider_name, job_id, status="done"):
     if job_id and config.SAVE_TO_DB:
-        from db.models import Job
+        from db.models import Job, db_session
 
-        job = Job().get_item(id=job_id)
-
-        if job and job.meta:
-            if job.meta.get(spider_name, "started") == "error":
-                return
-            meta = deepcopy(job.meta)
-            meta[spider_name] = status
-            job.meta = meta
-            job.commit()
+        # Every shop's crawl subprocess (plus the web process) rewrites this same
+        # job's whole meta dict. Without a row lock, two writers that read it
+        # concurrently each write back their own copy and one shop's update is lost,
+        # leaving it "started" forever so the job never reports done. The lock
+        # serialises writers; populate_existing makes sure we modify the row as it
+        # is now, not a copy this session cached earlier.
+        try:
+            job = (
+                db_session.query(Job)
+                .filter_by(id=job_id)
+                .populate_existing()
+                .with_for_update()
+                .one_or_none()
+            )
+            if job and job.meta and job.meta.get(spider_name, "started") != "error":
+                meta = deepcopy(job.meta)
+                meta[spider_name] = status
+                job.meta = meta
+            db_session.commit()
+        except Exception as ex:
+            logger.warning("save_job failed for %s/%s: %s", job_id, spider_name, ex)
+            db_session.rollback()
