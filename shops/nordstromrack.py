@@ -13,7 +13,7 @@ class Nordstromrack(ShopBase):
             item_url = self.safe_grab(item, ["_links", "alternate", "href"]).replace(
                 "{?color,size}", ""
             )
-            yield self.get_request(
+            yield from self.get_request(
                 url=item_url, callback=self.parse_data, domain_url=response.url
             )
 

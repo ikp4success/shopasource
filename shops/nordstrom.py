@@ -33,7 +33,7 @@ class Nordstrom(ShopBase):
             api_url = "https://query.ecommerce.api.nordstrom.com/api/queryresults/keywordsearch/?top=40&IncludeFacets=false&Keyword={}".format(
                 self._search_keyword
             )
-            yield self.get_request(
+            yield from self.get_request(
                 api_url, self.parse_data, headers=self.nordstrom_headers
             )
 

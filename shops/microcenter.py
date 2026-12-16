@@ -9,7 +9,7 @@ class Microcenter(ShopBase):
         for item in items:
             item_title = self.extract_items(item.css(".pDescription ::text").extract())
             item_url = item.css(".pDescription ::attr(href)").extract_first()
-            yield self.get_request(
+            yield from self.get_request(
                 url=item_url,
                 callback=self.parse_data,
                 domain_url=response.url,

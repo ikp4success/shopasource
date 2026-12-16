@@ -56,6 +56,8 @@ Playwright's sync API can't run inside Scrapy's asyncio reactor thread, so `brow
 
 **MCP server (`mcp/server.py`)** is a standalone stdio MCP server (official `mcp` 2.x SDK, `MCPServer`, separate `mcp/requirements.txt`) that wraps the HTTP API rather than importing `webapp`/`tasks`, so it runs without Postgres/Scrapy. Its search tools hide the async job: submit, poll `/api/get_result` until `done` or a timeout, then return trimmed products plus the `job_id`. `mcp/` must not get an `__init__.py` — as a regular package it would shadow the `mcp` SDK whenever the repo root is on `sys.path` (`conftest.py` puts it there), so `tests/test_mcp_server.py` loads `server.py` by file path. See `mcp/README.md` for client setup.
 
+`ShopBase.get_request` is a generator (direct/browser fetches yield parsed items rather than a `scrapy.Request`), so spiders must call it as `yield from self.get_request(...)`; a bare `yield` hands Scrapy the generator object, the request is never sent, and the feed exporter crashes on it as an "item". `tests/test_spider_requests.py` enforces this. Prefer pulling every field from the search page/API response over a follow-up request per product page: fewer requests and fewer places for markup churn to break.
+
 Per-shop config (URL templates, active/inactive flags) lives in `shops/shop_connect/shoplinks.py` and is looked up via `shops/shop_util/shop_setup_functions.py`.
 
 ## Conventions

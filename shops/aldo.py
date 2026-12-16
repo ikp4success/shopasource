@@ -19,12 +19,12 @@ class Aldo(ShopBase):
 
     def start_requests(self):
         shop_url = "https://www.aldoshoes.com/us/en_US/"
-        yield self.get_request(
+        yield from self.get_request(
             shop_url, callback=self.get_products, headers=self.headers
         )
 
     def get_products(self, response):
-        yield self.get_request(self.shop_url, callback=self.get_best_link)
+        yield from self.get_request(self.shop_url, callback=self.get_best_link)
 
     def get_best_link(self, response):
         items = "".join(response.css("script ::text").extract())
@@ -38,7 +38,7 @@ class Aldo(ShopBase):
                 item_url = "https://www.aldoshoes.com/us/en_US/" + self.safe_grab(
                     v, ["url"], default=""
                 )
-                yield self.get_request(
+                yield from self.get_request(
                     url=item_url,
                     callback=self.parse_data,
                     domain_url=response.url,

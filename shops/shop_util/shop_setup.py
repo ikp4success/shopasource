@@ -8,7 +8,9 @@ class ShopSetup(ShopLinks):
             {"TARGET": {"active": True, "name": "TARGET", "url": self._targeturl}},
             {"WALMART": {"active": True, "name": "WALMART", "url": self._walmarturl}},
             {"TJMAXX": {"active": True, "name": "TJMAXX", "url": self._tjmaxxurl}},
-            {"GOOGLE": {"active": True, "name": "GOOGLE", "url": self._googleurl}},
+            # Google Shopping search now only returns a JavaScript redirect stub to
+            # non-browser clients, and Google's terms prohibit scraping it anyway.
+            {"GOOGLE": {"active": False, "name": "GOOGLE", "url": self._googleurl}},
             {"HM": {"active": True, "name": "HM", "url": self._hmurl}},
             {"NEWEGG": {"active": True, "name": "NEWEGG", "url": self._neweggurl}},
             {
@@ -54,7 +56,9 @@ class ShopSetup(ShopLinks):
             {"EBAY": {"active": False, "name": "EBAY", "url": self._ebayurl}},
             {"GROUPON": {"active": False, "name": "GROUPON", "url": self._grouponurl}},
             {"KMART": {"active": True, "name": "KMART", "url": self._kmarturl}},
-            {"BIGLOTS": {"active": True, "name": "BIGLOTS", "url": self._biglotsurl}},
+            # biglots.com is now a small WordPress site with no online store; every
+            # search URL 404s.
+            {"BIGLOTS": {"active": False, "name": "BIGLOTS", "url": self._biglotsurl}},
             {
                 "BURLINGTON": {
                     "active": True,
@@ -110,9 +114,11 @@ class ShopSetup(ShopLinks):
                     "url": self._nordstormrackurl,
                 }
             },
+            # HauteLook was folded into Nordstrom Rack; hautelook.com just redirects
+            # there and its search API 404s.
             {
                 "HAUTELOOK": {
-                    "active": True,
+                    "active": False,
                     "name": "HAUTELOOK",
                     "url": self._hautelookurl,
                 }
@@ -133,7 +139,8 @@ class ShopSetup(ShopLinks):
                 }
             },
             {"ALDO": {"active": False, "name": "ALDO", "url": self._aldourl}},
-            {"BASSO": {"active": True, "name": "BASSO", "url": self._bassourl}},
+            # basso.co serves Shopify's "Store unavailable" page (HTTP 402): closed.
+            {"BASSO": {"active": False, "name": "BASSO", "url": self._bassourl}},
             {
                 "SHOPQUEEN": {
                     "active": True,
@@ -150,7 +157,8 @@ class ShopSetup(ShopLinks):
                     "url": self._dicksportinggoodsurl,
                 }
             },
-            {"BIINK": {"active": True, "name": "BIINK", "url": self._biinkurl}},
+            # biink.com serves Shopify's "Store unavailable" page (HTTP 402): closed.
+            {"BIINK": {"active": False, "name": "BIINK", "url": self._biinkurl}},
             {
                 "CHAMPSSPORTS": {
                     "active": True,

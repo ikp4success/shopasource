@@ -1,41 +1,34 @@
-# import uuid
 from shops.shop_base import ShopBase
+
+_IMAGE_URL = "https://jcpenney.scene7.com/is/image/JCPenney/{image_id}?wid=350&hei=350"
 
 
 class Jcpenney(ShopBase):
     name = "JCPENNEY"
 
     def parse_results(self, response):
-        items = self.safe_grab(
-            self.safe_json(response.text), ["organicZoneInfo", "products"]
-        )
-        for item in items:
-            item_url = self.safe_grab(item, ["pdpUrl"])
-            price = self.safe_grab(item, ["fpacPriceMax"])
-            yield self.get_request(
-                url=item_url,
-                callback=self.parse_data,
-                domain_url="https://www.jcpenney.com",
-                meta={"pc": price},
+        # The search API returns everything the result needs, so there's no need to
+        # request each product page (whose markup also churns far more often).
+        products = (
+            self.safe_grab(
+                self.safe_json(response.text),
+                ["organicZoneInfo", "products"],
             )
-
-    def parse_data(self, response):
-        image_url = response.css("._3JaiK ::attr(src)").extract_first()
-        title = self.extract_items(response.css("._37-TG ::text").extract())
-        description = "\n".join(
-            list(set(response.css("#productDescriptionParent .o3cEt ::text").extract()))
+            or []
         )
-        price = self.safe_grab(response.meta, ["pc"])
-        if price:
-            price = "${}".format(price)
-        else:
-            price = None
-        yield self.generate_result_meta(
-            shop_link=response.url,
-            image_url=image_url,
-            shop_name=self.name,
-            price=price,
-            title=title,
-            searched_keyword=self._search_keyword,
-            content_description=description,
-        )
+        for item in products:
+            price = self.safe_grab(item, ["currentMin"])
+            image_id = self.safe_grab(item, ["imagesInfo", "thumbnailImageId"])
+            yield self.generate_result_meta(
+                shop_link=self.prepend_domain(
+                    self.safe_grab(item, ["pdpUrl"]), "https://www.jcpenney.com"
+                ),
+                image_url=_IMAGE_URL.format(image_id=image_id) if image_id else None,
+                shop_name=self.name,
+                price=f"${price:.2f}" if isinstance(price, (int, float)) else None,
+                title=self.safe_grab(item, ["name"]),
+                searched_keyword=self._search_keyword,
+                content_description=", ".join(
+                    self.safe_grab(item, ["bulletedCopyAttrs"]) or []
+                ),
+            )

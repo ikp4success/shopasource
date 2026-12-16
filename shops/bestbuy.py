@@ -6,7 +6,7 @@ class Bestbuy(ShopBase):
 
     def parse_results(self, response):
         item_url = response.css(".sku-item .sku-header a ::attr(href)").extract_first()
-        yield self.get_request(
+        yield from self.get_request(
             url=item_url, callback=self.parse_data, domain_url=response.url
         )
 

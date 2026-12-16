@@ -25,7 +25,7 @@ class ShopLinks(object):
     )
     _macysurl = "https://www.macys.com/shop/search?keyword={keyword}"
     _asosurl = "https://www.asos.com/us/search/?q={keyword}"
-    _jcpenneyurl = "https://search-api.jcpenney.com/v1/search-service/s/{keyword}?productGridView=medium&Ntt={keyword}&responseType=organic"
+    _jcpenneyurl = "https://search-api.jcpenney.com/v1/search-service/s?searchTerm={keyword}&responseType=organic"
     _kohlsurl = (
         "https://www.kohls.com/search.jsp?submit-search=web-regular&search={keyword}"
     )
@@ -38,7 +38,7 @@ class ShopLinks(object):
     _cushineurl = "https://www.cushnie.com/solr/?q_search={keyword}"
     _forever21url = "https://brm-core-0.brsrvr.com/api/v1/core/?account_id=5079&auth_key=d1qiei07nwrrdicq&domain_key=forever21_us_com&request_id=7115648782864&_br_uid_2=uid%3D3032493086709%3Av%3D11.8%3Ats%3D1547329267979%3Ahc%3D1&url=https%3A%2F%2Fwww.forever21.com%2Fus%2Fshop%2FSearch%2F%23brm-search%3Frequest_type%3Dsearch%26search_type%3Dkeyword%26q%3D{keyword}%26l%3D{keyword}&ref_url=https%3A%2F%2Fwww.forever21.com%2Fus%2Fshop%2Fsearch%2F&request_type=search&rows=120&start=0&fl=pid%2Ctitle%2Cbrand%2Cprice%2Csale_price%2Cpromotions%2Cthumb_image%2Csku_thumb_images%2Csku_swatch_images%2Csku_color_group%2Curl%2Cflags&facet.range=sale_price%3A%5B30%20TO%20*%5D&facet.range=sale_price%3A%5B20%20TO%2030%5D&facet.range=sale_price%3A%5B10%20TO%2020%5D&facet.range=sale_price%3A%5B0%20TO%2010%5D&l={keyword}&q={keyword}&search_type=keyword"
     _stylerunnerurl = "https://www.stylerunner.com/search?keywords={keyword}&cur=USD&"
-    _spiritualgangsterurl = "https://spiritualgangster.com/search?q={keyword}"
+    _spiritualgangsterurl = "https://spiritualgangster.com/search/suggest.json?q={keyword}&resources%5Btype%5D=product&resources%5Blimit%5D=10"
     _leviurl = "https://www.levi.com/US/en_US/search/{keyword}"
     _zaraurl = "https://www.zara.com/us/en/search?searchTerm={keyword}"
     _nordstormurl = (
