@@ -68,12 +68,10 @@ def safe_float(fl_str, safeon=True):
 
 def price_round(price_str, round_num):
     try:
-        price_str = (
-            price_str.replace("$", "").replace("USD", "").replace("US", "").strip()
-        )
-        price_str = str(round(safe_float(price_str, safeon=False), round_num))
-        return format_price(price_str)
+        bare = price_str.replace("$", "").replace("USD", "").replace("US", "").strip()
+        return format_price(f"{safe_float(bare, safeon=False):.{round_num}f}")
     except Exception:
+        # Not a single number (e.g. a "$19.99 - $29.99" range): keep it as written.
         return format_price(price_str)
 
 

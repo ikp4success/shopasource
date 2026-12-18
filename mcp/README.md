@@ -134,9 +134,9 @@ claude mcp add -s user shopasource \
   need a newer macOS than 12 (Monterey). On those Macs, run the app in Docker
   (`make run_docker`) or point `SHOPASOURCE_URL` at a deployed instance; the other
   shops work either way. `BROWSER_FETCH_ENGINE=firefox make run` switches those shops
-  to the installed Firefox, which does run on macOS 12, but Amazon and Walmart detect
-  automated Firefox and usually return block pages, so expect few or no results from
-  them.
+  to the installed Firefox, which does run on macOS 12. With Firefox, 6pm, TJMaxx, Zara,
+  ASOS and Fashion Nova return results; Amazon and Walmart detect automated Firefox and
+  return block pages, so expect no results from them.
 
 ## Notes
 

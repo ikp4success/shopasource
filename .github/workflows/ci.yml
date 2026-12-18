@@ -12,7 +12,9 @@ jobs:
 
     services:
       postgres:
-        image: postgres:14
+        # AWS's mirror of the official image: Docker Hub rate-limits anonymous
+        # pulls from shared runners (429 Too Many Requests).
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_USER: admin
           POSTGRES_PASSWORD: admin
