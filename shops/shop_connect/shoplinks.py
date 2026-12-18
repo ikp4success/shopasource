@@ -18,7 +18,7 @@ class ShopLinks(object):
     _hmurl = "https://www2.hm.com/en_us/search-results.html?q={keyword}&department=1&sort=ascPrice&image-size=small&image=stillLife&offset=0&page-size=1"
     _microcenterurl = "https://www.microcenter.com/search/search_results.aspx?N=0&NTX=&NR=&filterProperty=&NTT={keyword}&NTK=all&page=1&sortby=match&SortNow=Go"
     _grouponurl = "https://www.groupon.com/browse/query={keyword}?sort=relevance"
-    _fashionnovaurl = "https://www.fashionnova.com/search?q={keyword}"
+    _fashionnovaurl = "https://www.fashionnova.com/search?query={keyword}"
     _6pmurl = "https://www.6pm.com/{keyword}"
     _poshmarkurl = (
         "https://poshmark.com/search?query={keyword}&sort_by=added_desc&department=All"

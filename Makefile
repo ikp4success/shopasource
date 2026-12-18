@@ -19,6 +19,8 @@ DB_USER ?= admin
 DB_PORT ?= 5432
 DB_NAME ?= shopasource
 DB_DOMAIN ?= localhost
+# Keep in step with the postgres service image in .github/workflows/ci.yml.
+PG_IMAGE ?= postgres:17
 
 SAVE_TO_DB ?= 1
 SEARCH_KEYWORD ?= wallet
@@ -108,8 +110,8 @@ run_db:
     -e POSTGRES_PASSWORD=$(DB_PASS) \
     -e POSTGRES_USER=$(DB_USER) \
     -e POSTGRES_DB=$(DB_NAME) \
-    -p $(DB_PORT):$(DB_PORT) \
-    -d postgres
+    -p $(DB_PORT):5432 \
+    -d $(PG_IMAGE)
 
 .PHONY: stop_db
 stop_db:
