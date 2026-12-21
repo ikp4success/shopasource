@@ -10,17 +10,21 @@
 [![Built with Gemini](https://img.shields.io/badge/Built%20with-Gemini-4285F4.svg?logo=google&logoColor=white)](https://gemini.google.com/)
 [![AI-powered search](https://img.shields.io/badge/search-AI--powered-6366f1.svg)](https://github.com/ikp4success/shopasource/blob/master/api.md)
 
-**API**
+**Finding the best price for something means searching store after store, each with its
+own search box and filters. Shop A Source searches about 30 online stores at once and
+gives you one list, sorted by price.**
 
-https://github.com/ikp4success/shopasource/blob/master/api.md
+- **Search in plain English.** Type "cheapest black leather wallet" and an LLM
+  works out the keyword, which stores to search, and the sort order.
+- **One list across stores.** Results from Amazon, Walmart, TJMaxx, JCPenney, Zara,
+  Poshmark and more come back together, cheapest first.
+- **Pick your model.** Claude, GPT, Gemini, DeepSeek, Groq or Mistral, whichever the server
+  has a key for. A no-LLM mode searches every store with your exact words.
+- **Use it from an AI assistant.** The [MCP server](mcp/README.md) lets Claude and other
+  MCP clients run product searches for you.
+- **Use it from code.** A JSON [API](api.md) runs the same searches.
 
-**About**
-
-Shop A Source lets you search for a product in plain English and compares prices for it
-across dozens of online stores in one place. Describe what you're looking for - "cheap
-waterproof hiking boots from target" - and an LLM (Claude, GPT/Codex, Gemini, DeepSeek, Groq,
-or Mistral - pick whichever the server has a key for) works out the shops, sorting, and
-filters for you.
+**Links:** [API](api.md) · [MCP server](mcp/README.md)
 
 **Screenshots**
 
